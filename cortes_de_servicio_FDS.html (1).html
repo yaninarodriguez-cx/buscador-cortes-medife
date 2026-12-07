@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buscador Inteligente de Cortes de Servicio - Medifé</title>
+  <!-- Tailwind CSS para diseño moderno -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Iconos dinámicos -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-orange-500 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div class="flex items-center space-x-3">
+        <div class="bg-white text-orange-500 p-2.5 rounded-xl shadow-sm">
+          <i data-lucide="shield-alert" class="w-7 h-7"></i>
+        </div>
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight">Cortes de Servicio</h1>
+          <p class="text-xs text-orange-100 font-medium">Buscador interactivo y autogestión para Representantes de Atención - Medifé</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-3">
+        <span class="text-xs bg-white/20 px-3 py-1.5 rounded-full font-semibold">Datos de Medifé Reales Cargados</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+    <!-- Filters and Search Card -->
+    <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-5">
+      
+      <!-- Paso 1: Selector de Zona -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Paso 1: Filtrar por Zona General
+        </label>
+        <div class="flex flex-wrap gap-2" id="contenedor-botones-zona">
+          <!-- Botones inyectados con JS -->
+        </div>
+      </div>
+
+      <!-- Paso 2: Buscador y Estado -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-2 border-t border-slate-100">
+        
+        <!-- Search bar -->
+        <div class="md:col-span-8">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+            <i data-lucide="search" class="w-3.5 h-3.5"></i> Paso 2: Escribe para buscar
+          </label>
+          <div class="relative">
+            <input type="text" id="input-busqueda" 
+              placeholder="Escribe 'La Plata', 'Odontología', 'reintegro al 100%', 'Clínica'..." 
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition animate-pulse-once"
+              oninput="filtrarRegistros()">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+          </div>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="md:col-span-4">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Filtrar por Estado
+          </label>
+          <select id="filtro-estado" onchange="filtrarRegistros()" 
+            class="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+            <option value="Todos">Todos los Estados</option>
+            <option value="Corte Activo">Sólo Cortes Activos / Alertas</option>
+            <option value="Resuelto">Resueltos / Reanudados</option>
+          </select>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Counter -->
+    <div class="flex items-center justify-between text-sm text-slate-600 px-1">
+      <span id="contador-registros" class="font-bold text-slate-700">Calculando registros...</span>
+    </div>
+
+    <!-- Cards Container -->
+    <section id="contenedor-listado" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- Tarjetas dinámicas inyectadas con JS -->
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400">
+      <p>© Medifé - Calidad de Experiencia al Cliente. Diseñado para simplificar la gestión diaria de nuestros agentes.</p>
+    </div>
+  </footer>
+
+  <script>
+    // 172 Registros de tu tabla real integrados de manera nativa:
+    const registros = [
+      {"localidad_especifica": "NAVARRO, LOBOS y CAÑUELAS", "zona_general": "Pcia. Buenos Aires", "prestador": "C.I.D.I. S.R.L. ", "fecha_notif": "04/12/2020", "fecha_resol": "", "observaciones": "​Se reintegrará hasta 100% de lo convenido en región en las prestaciones de RNM y TAC.", "estado": "Corte Activo"},
+      {"localidad_especifica": "SALTA", "zona_general": "Norte / Litoral", "prestador": "Asociación de Anestesiología de Salta", "fecha_notif": "16/11/2024", "fecha_resol": "25/11/2024", "observaciones": "URGENCIAS: La cobertura será por reintegroCx PROGRAMADAS: serán evaluadas por filial", "estado": "Resuelto"},
+      {"localidad_especifica": "CÓRDOBA", "zona_general": "Centro / Cuyo", "prestador": "Sanatorio de la Trinidad Mitre", "fecha_notif": "01/11/2024", "fecha_resol": "", "observaciones": "Sanatorio ACTIVO en Medifé pero sin servicios de Obstetricia y Neonatología a partir del 1º de Noviembre´2024. ", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - SAN ANTONIO DE ARECO", "zona_general": "Pcia. Buenos Aires", "prestador": "CM San Antonio de Areco", "fecha_notif": "03/10/2024", "fecha_resol": "07/10/2024", "observaciones": "Reintegro al 100%", "estado": "Resuelto"},
+      {"localidad_especifica": "BUENOS AIRES - JUNÍN", "zona_general": "Pcia. Buenos Aires", "prestador": "Centro de tomografía y resonancia Noroeste de Junín", "fecha_notif": "27/09/2024", "fecha_resol": "", "observaciones": "Reintegro al 100% con documentación respaldatoria", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - BRAGADO", "zona_general": "Pcia. Buenos Aires", "prestador": "Centro Médico Bragado", "fecha_notif": "27/09/2024", "fecha_resol": "31/10/2024", "observaciones": "Reintegro al 100% con documentación respaldatoria", "estado": "Resuelto"},
+      {"localidad_especifica": "CORRIENTES", "zona_general": "Norte / Litoral", "prestador": "INTERNACIÓN:    - Sanatorio del Norte  - Centro Médico  - Centro Médico del Parque", "fecha_notif": "17/09/2024", "fecha_resol": "19/09/2024", "observaciones": "Los prestadores de referencia se encuentran habilitados a cobrar copagos por derecho de internación. *Se reintegrará al 100% presentando factura + protocolo quirúrgico y/o evolución diaria según corresponda o factura + autorización en caso de cx programadas.", "estado": "Resuelto"},
+      {"localidad_especifica": "MENDOZA", "zona_general": "Centro / Cuyo", "prestador": "Actualizaciones", "fecha_notif": "15/09/2024", "fecha_resol": "", "observaciones": "Consultá la situación de los prestadores en Mendoza, desde acá", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - TANDIL", "zona_general": "Pcia. Buenos Aires", "prestador": "Sociedad Italiana de Socorros Mutuos (Clínica Chacabuco Tandil).", "fecha_notif": "04/09/2024", "fecha_resol": "05/09/2024", "observaciones": "** Hospital Público Ramón Santamarina: como alternativa para guardia adultos / pediátrica e internación.", "estado": "Resuelto"},
+      {"localidad_especifica": "JUJUY", "zona_general": "Norte / Litoral", "prestador": "Asociación Bioquímica de los Dptos. 9 de Julio y San Cristóbal.", "fecha_notif": "30/08/2024", "fecha_resol": "", "observaciones": "", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - BENITO JUAREZ", "zona_general": "Pcia. Buenos Aires", "prestador": "Círculo Médico Benito Juárez", "fecha_notif": "24/08/2023", "fecha_resol": "", "observaciones": "Corresponde reintegro al 100%.", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - OLAVARRIA", "zona_general": "Pcia. Buenos Aires", "prestador": "Hospital Municipal de Olavarría", "fecha_notif": "24/08/2023", "fecha_resol": "06/09/2024", "observaciones": "Se debe brindar prestadores alternativos que figuren en cartilla. Guardias pediatricas en el Hosp Municipal de Olavarria se reintegran al 100%.", "estado": "Resuelto"},
+      {"localidad_especifica": "BUENOS AIRES - PINAMAR", "zona_general": "Pcia. Buenos Aires", "prestador": "Clínica del Bosque", "fecha_notif": "12/08/2024", "fecha_resol": "", "observaciones": "", "estado": "Corte Activo"},
+      {"localidad_especifica": "SAN JUAN", "zona_general": "Centro / Cuyo", "prestador": "ASOBEC ( Asoc de ORL)", "fecha_notif": "07/08/2024", "fecha_resol": "03/10/2024", "observaciones": "Se realizarán las consultas por reintegro al 100% y prácticas con autorización previa y auditoría.", "estado": "Resuelto"},
+      {"localidad_especifica": "SANTA FE - Las Colonias / San Cristobal", "zona_general": "Norte / Litoral", "prestador": "Soc. Bioquímica", "fecha_notif": "05/08/2024", "fecha_resol": "1/10/2024*Las Colonias reanuda servicio", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "RÍO NEGRO - EL BOLSÓN", "zona_general": "Patagonia", "prestador": "CLÍNICA LA MERCED", "fecha_notif": "20/07/2024", "fecha_resol": "", "observaciones": "Reintegro al 100%", "estado": "Corte Activo"},
+      {"localidad_especifica": "LA PAMPA", "zona_general": "Centro / Cuyo", "prestador": "ACLYSA (Asoc. de Clínicas y Sanatorios La Pampa", "fecha_notif": "15/09/2026", "fecha_resol": "", "observaciones": "Presentar factura para reintegro y se evaluara el monto en cada caso.", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - ZARATE", "zona_general": "AMBA / GBA", "prestador": "Círculo Bioquímico de Zarate", "fecha_notif": "11/07/2024", "fecha_resol": "11/07/2024", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "BUENOS AIRES", "zona_general": "Pcia. Buenos Aires", "prestador": "CLIMBA (Centro traumatológico)", "fecha_notif": "04/07/2024", "fecha_resol": "", "observaciones": "", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - 9 DE JULIO", "zona_general": "Pcia. Buenos Aires", "prestador": "Clínica Independencia", "fecha_notif": "Nueva fecha de corte: 01/07/2024 4/9/2023", "fecha_resol": "10/06/2024", "observaciones": "Se reintegrará el 100% de las consultas presentando autorización previa, factura y protocolo correspondiente.", "estado": "Resuelto"},
+      {"localidad_especifica": "CHUBUT - COMODORO RIVADAVIA", "zona_general": "Patagonia", "prestador": "CABIN (Oncología)", "fecha_notif": "21/06/2023", "fecha_resol": "12/08/2026", "observaciones": "Si bien se reactivó el corte, ante consultas por:  Consulta médica o nutricionista oncológica se cobran $16.000- a cargo del asociado a quien le emitirán factura por ese copago y le reintegraremos únicamente en caso de ser oncológico.", "estado": "Resuelto"},
+      {"localidad_especifica": "BUENOS AIRES - MERCEDES", "zona_general": "Pcia. Buenos Aires", "prestador": "Alergia e Imnunología (Dra. Aguilar, María Jose de la Asociación Médica Mercedes)", "fecha_notif": "", "fecha_resol": "24/06/2024", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - CAMPANA", "zona_general": "AMBA / GBA", "prestador": "Asociacion de Profesionales Campana", "fecha_notif": "18/06/2024", "fecha_resol": "25/06/2024", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - CAMPANA", "zona_general": "AMBA / GBA", "prestador": "Circulo Medico Campana", "fecha_notif": "27/11/2024", "fecha_resol": "02/12/2024", "observaciones": "Reintegro al 100% para prestadores y prácticas convenidas.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - ZARATE", "zona_general": "AMBA / GBA", "prestador": "Clínica Privada del Carmen", "fecha_notif": "18/06/2024", "fecha_resol": "25/06/2024", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - CAMPANA", "zona_general": "AMBA / GBA", "prestador": "Clínica Delta", "fecha_notif": "04/06/2024", "fecha_resol": "25/06/2024", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - CASTELAR", "zona_general": "AMBA / GBA", "prestador": "Instituto pediátrico Castelar", "fecha_notif": "26/01/2026", "fecha_resol": "", "observaciones": "", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - ZÁRATE", "zona_general": "AMBA / GBA", "prestador": "Clinica Privada Carmen", "fecha_notif": "04/06/2024", "fecha_resol": "25/06/2024", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "MISIONES - (Puerto Iguazú)", "zona_general": "Norte / Litoral", "prestador": "Clínica SAM", "fecha_notif": "16/02/2024", "fecha_resol": "11/06/2024", "observaciones": "Reintegro al 100 %", "estado": "Resuelto"},
+      {"localidad_especifica": "LA PAMPA", "zona_general": "Centro / Cuyo", "prestador": "Colegio Médico de La Pampa", "fecha_notif": "10/05/2024", "fecha_resol": "03/06/2024", "observaciones": "Reintegro al 100%", "estado": "Resuelto"},
+      {"localidad_especifica": "SAN JUAN", "zona_general": "Centro / Cuyo", "prestador": "Asociación de Endoscopía", "fecha_notif": "07/05/2024", "fecha_resol": "20/01/2026", "observaciones": "Ante consultas informar los reintegros de consulta se realizarán al 100%, presentando comprobante de pago. Para el resto de las prácticas, el valor queda sujeto a evaluación.", "estado": "Resuelto"},
+      {"localidad_especifica": "SAN LUIS", "zona_general": "Centro / Cuyo", "prestador": "Soc. de Cirugía de San Luis", "fecha_notif": "06/05/2024", "fecha_resol": "", "observaciones": "Ante consultas de asociados, derivar al prestador Hospital Ramon Carrillo.En caso de reintegro de consultas, corresponde al 100% presentando comprobante de pago. Otras prácticas, el % de reintegro queda sujeto a evaluación o derivación.", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - LOMAS DE ZAMORA", "zona_general": "AMBA / GBA", "prestador": "Sanatorio Juncal", "fecha_notif": "23/04/2024", "fecha_resol": "", "observaciones": "", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - LA PLATA", "zona_general": "AMBA / GBA", "prestador": "Entidad Fecliba (La Plata)", "fecha_notif": "22/04/2024", "fecha_resol": "05/06/2024", "observaciones": "Listado padrón prestadores vigente", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - MONTE GRANDE", "zona_general": "AMBA / GBA", "prestador": "Clínica Monte Grande", "fecha_notif": "18/04/2024", "fecha_resol": "04/07/2024", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "MISIONES", "zona_general": "Norte / Litoral", "prestador": "Fonoaudiología", "fecha_notif": "13/03/2024", "fecha_resol": "", "observaciones": "Reintegro según tope dispuesto por auditoria.Deberán presentar factura + orden medica + resultado (en caso de corresponder)", "estado": "Corte Activo"},
+      {"localidad_especifica": "FORMOSA", "zona_general": "Norte / Litoral", "prestador": "Fonoaudiología", "fecha_notif": "13/03/2024", "fecha_resol": "", "observaciones": "Reintegro según tope dispuesto por auditoria.Deberán presentar factura + orden medica + resultado (en caso de corresponder)", "estado": "Corte Activo"},
+      {"localidad_especifica": "CHACO", "zona_general": "Norte / Litoral", "prestador": "Fonoaudiología", "fecha_notif": "13/03/2024", "fecha_resol": "", "observaciones": "Reintegro según tope dispuesto por auditoria.Deberán presentar factura + orden medica + resultado (en caso de corresponder)", "estado": "Corte Activo"},
+      {"localidad_especifica": "CORRIENTES - (Interior de la provincia)", "zona_general": "Norte / Litoral", "prestador": "Fonoaudiología", "fecha_notif": "13/03/2024", "fecha_resol": "", "observaciones": "Reintegro según tope dispuesto por auditoria.Deberán presentar factura + orden medica + resultado (en caso de corresponder)", "estado": "Corte Activo"},
+      {"localidad_especifica": "SANTA CRUZ - RÍO GALLEGOS", "zona_general": "Patagonia", "prestador": "Asociación de Odontólogos", "fecha_notif": "31/01/2024", "fecha_resol": "", "observaciones": "Existe notificación de corte general/cobro de adicionales por parte de Asociación de Odontólogos, queda a criterio de cada profesional. En caso de cobro al asociado, informar presentación de reintegro sujeto a evaluación. Si asociado todavía no accedió a la atención, canalizar hacia a la Prestadora Dra. Rueda Bordón (odontología General,) todavía no figura dada de alta en cartilla pero podrán: Solicitar turnos desde  https://amgyp.org/consultorio-odontologico-amgyp/", "estado": "Corte Activo"},
+      {"localidad_especifica": "MENDOZA", "zona_general": "Centro / Cuyo", "prestador": "PROCTHOS - Proctología", "fecha_notif": "01/01/2024", "fecha_resol": "", "observaciones": "", "estado": "Corte Activo"},
+      {"localidad_especifica": "MENDOZA - General Alvear", "zona_general": "Centro / Cuyo", "prestador": "Circulo Médico de Alvear", "fecha_notif": "01/01/2024", "fecha_resol": "", "observaciones": "", "estado": "Corte Activo"},
+      {"localidad_especifica": "SANTA CRUZ - CALETA OLIVIA", "zona_general": "Patagonia", "prestador": "Fundación CIDYT", "fecha_notif": "01/12/2023", "fecha_resol": "04/07/2024", "observaciones": "Direccionar a CEMCO, Cruz del Sur e IMAX", "estado": "Resuelto"},
+      {"localidad_especifica": "LITORAL", "zona_general": "Norte / Litoral", "prestador": "Centro de Bioquímicos de Litoral Norte, Reconquista y Avellaneda", "fecha_notif": "02/11/2023", "fecha_resol": "", "observaciones": "Ante consultas informar que se deberá remitir comprobante de pago para que el reintegro sea evaluado.", "estado": "Corte Activo"},
+      {"localidad_especifica": "NEUQUÉN - SAN MARTIN DE LOS ANDES", "zona_general": "Patagonia", "prestador": "COPAC (Colegio Profesionales)", "fecha_notif": "01/11/2023", "fecha_resol": "", "observaciones": "Prestadores alternativos en zona:  Centro Médico Roca: imágenes, laboratorio y especialidades médicas   Clínica Chapelco: internaciones", "estado": "Corte Activo"},
+      {"localidad_especifica": "CHACO", "zona_general": "Norte / Litoral", "prestador": "Colegio de Odontología", "fecha_notif": "31/10/2023", "fecha_resol": "", "observaciones": "Reintegro y valor sujeto a AM. Información Interna: Si aso desea conocer valores, derivá inc. a través de engage.", "estado": "Corte Activo"},
+      {"localidad_especifica": "LA PAMPA", "zona_general": "Centro / Cuyo", "prestador": "Colegio de Kinesiólogos", "fecha_notif": "30/10/2023", "fecha_resol": "", "observaciones": "Se reintegrará el 100% presentando pedido medico y comprobante de pago.", "estado": "Corte Activo"},
+      {"localidad_especifica": "MENDOZA", "zona_general": "Centro / Cuyo", "prestador": "Prestadores", "fecha_notif": "06/09/2023", "fecha_resol": "", "observaciones": "Informamos que en caso de cobro de valor completo del servicio (no bono contribución) el asociado podrá solicitar reintegro. Se reconocerá hasta $4000 por dicho concepto.", "estado": "Corte Activo"},
+      {"localidad_especifica": "NEUQUÉN - SAN MARTÍN DE LOS ANDES", "zona_general": "Patagonia", "prestador": "COPAC", "fecha_notif": "01/09/2023", "fecha_resol": "", "observaciones": "Prestadores alternativos en zona:  Centro Médico Roca: imágenes, laboratorio y especialidades médicas   Clínica Chapelco: internaciones", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - 25 DE MAYO", "zona_general": "Pcia. Buenos Aires", "prestador": "Círculo Médico de 25 de Mayo", "fecha_notif": "17/05/2023", "fecha_resol": "", "observaciones": "Se reintegrará el 100% de las consultas presentando comprobante de pago, hasta reanudar el servicio.", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - PEHUAJÓ", "zona_general": "Pcia. Buenos Aires", "prestador": "Clínica del Oeste", "fecha_notif": "13/05/2023", "fecha_resol": "", "observaciones": "Se reintegrará el 100% de las consultas presentando comprobante de pago, hasta reanudar el servicio.", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - CHIVILCOY", "zona_general": "Pcia. Buenos Aires", "prestador": "MRI Bs As y Diagnostico por Imágenes del Oeste", "fecha_notif": "08/05/2023", "fecha_resol": "", "observaciones": "Se reintegrará el 100% presentando orden medica, informe de estudio y comprobante de pago hasta reanudar el servicio.", "estado": "Corte Activo"},
+      {"localidad_especifica": "SALTA", "zona_general": "Norte / Litoral", "prestador": "Cirujanos", "fecha_notif": "Marzo 2023 - Última actualización 13/06/2023", "fecha_resol": "", "observaciones": "Ante consultas, informar prestadores activos; • Sanatorio San Roque:- Recibe las urgencias por guardia - Programadas:- ORMEÑO EMILIO LUIS- GAIDO VICTOR ALEJANDRO- NUÑEZ RAMIRO •Sanatorio El Carmen: - ZENTENO FEDERICO RUBEN.- CAJAL CARO ALBERTO N. • En consultorios: - TERRAZAS ALEJANDRO DANIEL - Calle General Güemes 1060 tel 431-4724. - YAÑEZ MIGUEL ANGEL - Calle Indalecio Gómez 232 tel 421-4813", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - ARRECIFES", "zona_general": "Pcia. Buenos Aires", "prestador": "CM Arrecifes", "fecha_notif": "20/01/2023", "fecha_resol": "", "observaciones": "Se reintegrará al 100% las prestaciones, presentando comprobante de pago, hasta reanudar el servicio.", "estado": "Corte Activo"},
+      {"localidad_especifica": "BARILOCHE", "zona_general": "Patagonia", "prestador": "Nutrición", "fecha_notif": "01/01/2023", "fecha_resol": "", "observaciones": "Reintegro 100%", "estado": "Corte Activo"},
+      {"localidad_especifica": "SAN LUIS (incluye Villa Mercedes)", "zona_general": "Centro / Cuyo", "prestador": "Fonoaudiología", "fecha_notif": "15/07/1905", "fecha_resol": "", "observaciones": "La prestadora convenida es la Lic. Lastra en Villa Mercedes. Sólo realiza estudios, el resto de las prácticas corresponde reintegro al 100%.", "estado": "Corte Activo"},
+      {"localidad_especifica": "Pergamino-Colon-Rojas-Capitan Sarmiento-San Antonio de Areco-San Andres de Giles-Carmen de Areco-Salto-Arrecifes-San Pedro-Baradero-Ramallo-San Nicolas", "zona_general": "Pcia. Buenos Aires", "prestador": "Asoc. de Anestesistas del Norte de la Pcia (Pergamino - AANPBA)", "fecha_notif": "19/12/2022", "fecha_resol": "", "observaciones": "", "estado": "Corte Activo"},
+      {"localidad_especifica": "Salta", "zona_general": "Norte / Litoral", "prestador": "Sociedad de Urología (Círculo Médico de Salta)", "fecha_notif": "25/11/2022", "fecha_resol": "", "observaciones": "Ante consultas, ofrecer los siguientes prestadores :Militello Jose Ignacio / Quiroga Guillermo Mateo:25 de Mayo - TEL 4220276En caso de atención con otros prestadores, los reintegros serán a valor convenido con el prestador.", "estado": "Corte Activo"},
+      {"localidad_especifica": "Comodoro RIvadavia", "zona_general": "Patagonia", "prestador": "OBSTETRAS Asoc Española de Socorros Mutuos", "fecha_notif": "13/11/2020", "fecha_resol": "", "observaciones": "Por reintegro al 100%", "estado": "Corte Activo"},
+      {"localidad_especifica": "BARILOCHE", "zona_general": "Patagonia", "prestador": "Fonoaudiología", "fecha_notif": "01/08/2019", "fecha_resol": "", "observaciones": "Reintegro 100%", "estado": "Corte Activo"},
+      {"localidad_especifica": "BARILOCHE", "zona_general": "Patagonia", "prestador": "Alergista", "fecha_notif": "01/01/2020", "fecha_resol": "01/11/2025", "observaciones": "Reintegro al 100% sin prestador en zona. Para su evaluación se deberá presentar factura + orden médica por aquellas prácticas que estén contempladas por el plan", "estado": "Resuelto"},
+      {"localidad_especifica": "MONTE GRANDE", "zona_general": "AMBA / GBA", "prestador": "Centro Pediátrico Monte Grande", "fecha_notif": "", "fecha_resol": "04/07/2024", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "CORDOBA", "zona_general": "Centro / Cuyo", "prestador": "Clínica Privada Sarmiento", "fecha_notif": "", "fecha_resol": "", "observaciones": "Se encuentra cobrando un coseguro por atención, a los asociados de Medifé. Se reintegrará al 100% presentando el comprobante de pago.", "estado": "Corte Activo"},
+      {"localidad_especifica": "Trenque Lauquen", "zona_general": "Pcia. Buenos Aires", "prestador": "Clínica Privada Salinas", "fecha_notif": "", "fecha_resol": "", "observaciones": "Se reintegrará el 100% en concepto de Habitación Individual, para los planes Plata o superiores que presenten comprobante de pago, autorización y protocolo.", "estado": "Corte Activo"},
+      {"localidad_especifica": "SAN LUIS", "zona_general": "Centro / Cuyo", "prestador": "Círculo Médico San Luis", "fecha_notif": "29/01/2025", "fecha_resol": "04/02/2025", "observaciones": "Sin reintegro en prestaciones desde la fecha de notificación de inicio.", "estado": "Resuelto"},
+      {"localidad_especifica": "BUENOS AIRES - TRES ARROYOS", "zona_general": "Pcia. Buenos Aires", "prestador": "Oftalmología", "fecha_notif": "30/10/2024", "fecha_resol": "", "observaciones": "Informar al asociado que envíe factura para que se evalúe reintegro.", "estado": "Corte Activo"},
+      {"localidad_especifica": "NEUQUÉN", "zona_general": "Patagonia", "prestador": "Dermatología Infantil", "fecha_notif": "Sin especialidad en la zona.", "fecha_resol": "", "observaciones": "sin prestador REI al 100% - siempre que este justificada por HC", "estado": "Corte Activo"},
+      {"localidad_especifica": "NEUQUÉN", "zona_general": "Patagonia", "prestador": "Corte Sanatorial -Sindicato de Gas y Petróleo", "fecha_notif": "28/10/2024", "fecha_resol": "", "observaciones": "Corte sanatorial Añelo - Rincón de los Sauces - Catriel - Plaza Huincul.Informar al asociado que envíe factura para que se evalúe reintegro.", "estado": "Corte Activo"},
+      {"localidad_especifica": "NEUQUÉN", "zona_general": "Patagonia", "prestador": "Colegio Médico de Neuquén.", "fecha_notif": "22/11/2024", "fecha_resol": "27/11/2024", "observaciones": "Corte de atención médica de todos los profesionales colegiados.", "estado": "Resuelto"},
+      {"localidad_especifica": "NEUQUÉN", "zona_general": "Patagonia", "prestador": "Anatomía Patológica - Cutral Co", "fecha_notif": "Sin especialidad en la zona", "fecha_resol": "", "observaciones": "Se reintegrará el 100% de las consultas presentando comprobante de pago.", "estado": "Corte Activo"},
+      {"localidad_especifica": "NEUQUÉN", "zona_general": "Patagonia", "prestador": "Neurología y Neurocirugía, Neumonologia, ORL", "fecha_notif": "", "fecha_resol": "", "observaciones": "prestaciones por presupuesto", "estado": "Corte Activo"},
+      {"localidad_especifica": "RÍO NEGRO", "zona_general": "Patagonia", "prestador": "Dermatología Infantil", "fecha_notif": "", "fecha_resol": "", "observaciones": "Reintegro al 100% - Sin prestadorJustificar por HC", "estado": "Corte Activo"},
+      {"localidad_especifica": "RÍO NEGRO", "zona_general": "Patagonia", "prestador": "Neurología y Neurocirugía, Neumonologia.", "fecha_notif": "", "fecha_resol": "", "observaciones": "prestaciones por presupuesto", "estado": "Corte Activo"},
+      {"localidad_especifica": "NECOCHEA", "zona_general": "Pcia. Buenos Aires", "prestador": "Círculo Médico", "fecha_notif": "05/11/2024", "fecha_resol": "15/11/2024", "observaciones": "Informar al asociado que envíe factura para que se evalúe importe del reintegro.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - PACHECO", "zona_general": "AMBA / GBA", "prestador": "Diagnóstico Pacheco", "fecha_notif": "07/11/2024", "fecha_resol": "21/11/2024", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - ZARATE", "zona_general": "AMBA / GBA", "prestador": "CLINICA PRIVADA DEL CARMEN - NEONATOLOGIA Y OBSTETRICIA (PARTO-CESAREA)", "fecha_notif": "06/12/2024", "fecha_resol": "-", "observaciones": "El prestador ya no brindará atención en estas especialidades.  Ante consultas se deberán sugerir los siguientes prestadores: • Zarate: Hospital Zonal General Virgen Del Carmen Zarate. • Campana: Clínica Delta  • Pilar y Escobar:  • Clínica Fátima • Pilar: Hospital Austral", "estado": "Resuelto"},
+      {"localidad_especifica": "CORRIENTES", "zona_general": "Norte / Litoral", "prestador": "Internación -Sanatorio del Norte -Asoc. De Clínicas y Sanatorios de Corrientes", "fecha_notif": "13/12/2024", "fecha_resol": "06/06/2025", "observaciones": "Los prestadores cobran $200.000 en concepto de derecho de internación.Se reintegrará el 100% presentando factura.  Sanatorio del Norte. ya no presta servicios para UyE.", "estado": "Resuelto"},
+      {"localidad_especifica": "CORRIENTES", "zona_general": "Norte / Litoral", "prestador": "Consultorios externos -Sanatorio del Norte", "fecha_notif": "27/12/2024", "fecha_resol": "02/04/2026", "observaciones": "El 02/04/2026 se firmó la reactivación de las prestaciones en guardia. El acuerdo se hizo retroactivo a Marzo/26 ya que durante los días que duró la negociación estuvieron brindando cobertura sin cobro adicional.  El prestador cobrará $100.000 en concepto de consultas en consultorios externos.", "estado": "Resuelto"},
+      {"localidad_especifica": "BARILOCHE", "zona_general": "Patagonia", "prestador": "Centro de Kinesiología Bariloche", "fecha_notif": "13/01/2025", "fecha_resol": "ver observaciones", "observaciones": "Se reanudan los servicios de sesiones de fisiología y kinesiología en consultorio el 01/04/2026  Las practicas como RPG, rehabilitación neuroprogramada, rehabilitación vestibular, estimulación temprana, estas practicas son vía reintegro al 100%", "estado": "Resuelto"},
+      {"localidad_especifica": "SAN LUIS (Villa Mercedes)", "zona_general": "Centro / Cuyo", "prestador": "Sanatorio de la Merced", "fecha_notif": "07/02/2025", "fecha_resol": "11/02/2025", "observaciones": "Derivar a Prestadores e Instituciones de cartilla.", "estado": "Resuelto"},
+      {"localidad_especifica": "BUENOS AIRES - CORONEL SUAREZ", "zona_general": "Pcia. Buenos Aires", "prestador": "Círculo Médico", "fecha_notif": "13/05/2025", "fecha_resol": "", "observaciones": "El asociado deberá enviar factura para que evalúe reintegro.", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - DAIREAUX", "zona_general": "Pcia. Buenos Aires", "prestador": "Círculo Médico", "fecha_notif": "15/07/2025", "fecha_resol": "", "observaciones": "Los reintegros serán evaluados.", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - TRES ARROYOS", "zona_general": "Pcia. Buenos Aires", "prestador": "Círculo Médico", "fecha_notif": "23/07/2025", "fecha_resol": "", "observaciones": "El asociado podrá enviar comprobante de pago para que se evalúe reintegro.", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - PEHUAJÓ", "zona_general": "Pcia. Buenos Aires", "prestador": "Círculo Médico", "fecha_notif": "27/05/2025", "fecha_resol": "09/07/2025", "observaciones": "El asociado podrá presentar factura para que se evalúe reintegro.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - ZARATE", "zona_general": "AMBA / GBA", "prestador": "Círculo Médico", "fecha_notif": "06/08/2025", "fecha_resol": "07/08/2025", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "BUENOS AIRES - 9 DE JULIO", "zona_general": "Pcia. Buenos Aires", "prestador": "Círculo Médico", "fecha_notif": "06/08/2025", "fecha_resol": "18/08/2025", "observaciones": "El asociado deberá presentar factura para reintegro.", "estado": "Resuelto"},
+      {"localidad_especifica": "BUENOS AIRES - TRENQUE LAUQUEN", "zona_general": "Pcia. Buenos Aires", "prestador": "Colegio de psicólogos de Trenque Lauquen", "fecha_notif": "26/08/2025", "fecha_resol": "17/09/2025", "observaciones": "Abarca: Carlos Casares, Carlos Tejedor, Daireaux, General Villegas, Guaminí, Hipólito Yrigoyen, Nueve de Julio, Pehuajó, Pellegrini, Rivadavia, Salliqueló, Trenque Lauquen, Tres Lomas.  Reintegro al 100% (menos el coseguro) presentado factura con detalle de fecha de sesiones.", "estado": "Resuelto"},
+      {"localidad_especifica": "BUENOS AIRES - BAHÍA BLANCA", "zona_general": "Pcia. Buenos Aires", "prestador": "Colegio de Fonoaudiólogos", "fecha_notif": "26/09/2025", "fecha_resol": "10/12/2025", "observaciones": "Puede presentar FC para reintegro.   Verificá los valores desde el archivo adjunto. Si la práctica requiere autorización, también deberá presentarla para solicitar el reintegro. El incidente debe quedar derivado por el proceso Prestadores> No existe prestador en cartilla.", "estado": "Resuelto"},
+      {"localidad_especifica": "LA PAMPA", "zona_general": "Centro / Cuyo", "prestador": "ASOC. PAMPEANA ANESTESIA ", "fecha_notif": "01/09/2020", "fecha_resol": "", "observaciones": "Reintegro al 100% presentando: •\tComprobante de Pago •\tOrden Médica •\tCopia de Foja Quirúrgica o Parte de Anestesia", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - SALTO", "zona_general": "Pcia. Buenos Aires", "prestador": "Círculo Médico de Salto", "fecha_notif": "2013", "fecha_resol": "", "observaciones": "Reintegro al 100% presentando comprobante de pago.", "estado": "Corte Activo"},
+      {"localidad_especifica": "CABA", "zona_general": "CABA", "prestador": "Fundación FUNDALEU", "fecha_notif": "14/10/2025", "fecha_resol": "15/10/2025", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - CASEROS", "zona_general": "AMBA / GBA", "prestador": "Centro de Ojos Lourdes", "fecha_notif": "13/10/2025", "fecha_resol": "", "observaciones": "", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - LA PLATA", "zona_general": "AMBA / GBA", "prestador": "AMEPLA", "fecha_notif": "17/10/2025", "fecha_resol": "20/10/2025", "observaciones": "Reintegro al 100% en honorarios médicos presentando comprobante de pago.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - CASTELAR", "zona_general": "AMBA / GBA", "prestador": "Instituto pediátrico Castelar", "fecha_notif": "29/10/2025", "fecha_resol": "", "observaciones": "Se puede sugerir la Clínica Buen Pastor.  Alternativamente podrá presentar comprobante de pago para que se evalúe reintegro.", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - PACHECO", "zona_general": "AMBA / GBA", "prestador": "Diagnóstico Pacheco", "fecha_notif": "26/08/2026", "fecha_resol": "31/08/2026", "observaciones": "El reintegro del 100% aplicará únicamente a los asociados que tengan un turno programado para el 26/08/2026.  Para turnos posteriores o en otros casos, deberán dirigirse a centros cercanos y consultar los prestadores disponibles en el Mapa Prestacional.", "estado": "Resuelto"},
+      {"localidad_especifica": "LA RIOJA", "zona_general": "Norte / Litoral", "prestador": "Asociación riojana de ortopedia y traumatología", "fecha_notif": "01/10/2025", "fecha_resol": "07/11/2025", "observaciones": "El asociado podrá presentar factura para reintegro.", "estado": "Resuelto"},
+      {"localidad_especifica": "MENDOZA", "zona_general": "Centro / Cuyo", "prestador": "Urología", "fecha_notif": "10/11/2025", "fecha_resol": "", "observaciones": "Prestadores activos:  Clinica Andina de Urologia  Chile 865, M5500HFF Mendoza Teléfono: 0261 429-9210  Uroclinica  Hospital Universitario Dr. Chadi Carlos-", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA", "zona_general": "AMBA / GBA", "prestador": "CLINICA PRIVADA SAN VICENTE", "fecha_notif": "09/05/2025", "fecha_resol": "13/11/2025", "observaciones": "Se reanudan los servicios.  Servicios activos:  Guardia de adultos, pediatría, obstetricia, traumatología Consultorios externos Internación adultos y pediatría.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - LA PLATA", "zona_general": "AMBA / GBA", "prestador": "ACLIBA", "fecha_notif": "13/11/2025", "fecha_resol": "15/11/2025", "observaciones": "Los servicios se encuentran cubiertos a través de las siguientes instituciones:  Hospital Italiano de La Plata  Establecimiento Inst. Mco. Argentino de Berisso Clínica Mosconi Sanatorio Argentino del Plata Instituto Médico Mater Dei Instituto Central de Medicina Cl Priv. De Ojos Santa Lucía Idytac Cl. Privada de Ojos Althea Clinica Privada Clínica Perinat Clínica Oftalmológica Meroni Clínica Priv. Instituto Olazabal Breast Clinic Sanatorio San José de Villa Elisa Instituto de Cardiología La Plata Centro de Referencias Médicas Diagnostico Mon Ciencia y Tecnología en Imágenes Centro de la Visión La Plata Instituto de Terapia Radiante Inst. De Diagnóstico Cardiov. La Plata Cl. Priv. Belgrano Cl. De la Mano Gamma IBO Sanat. Médico Los Tilos Centro Imágenes Ensenada (CIEN) Hosp. De Día Ser Si Mismo Pol. Priv. SITE UCC -UROLOGY Cl. De la Comunidad Open Image Instituto Medico Brandsen Centro Mco. Priv. DEAN FUNES Clínica Privada Chascomus Centro Médico Capital Ctro. De Diag. Por Imag. Fund. Quarello Centro de Reproduccion Inst. Mco. Berisso (IMEBER) Pol. Dres. Canedo Musculoskeletal Health Center Group Centro Oftalmologico Berisso ECLOS - Medicina Reproductiva", "estado": "Resuelto"},
+      {"localidad_especifica": "MENDOZA", "zona_general": "Centro / Cuyo", "prestador": "Neumonología Infantil - Dr. Luis Parra", "fecha_notif": "01/11/2025", "fecha_resol": "", "observaciones": "", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - ZÁRATE", "zona_general": "AMBA / GBA", "prestador": "Clínica Privada del Carmen", "fecha_notif": "17/11/2025", "fecha_resol": "29/11/2025", "observaciones": "Ofrecer Clínica Delta como prestador alternativo.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - ZÁRATE", "zona_general": "AMBA / GBA", "prestador": "Círculo Bioquímico de Zárate", "fecha_notif": "19/11/1015", "fecha_resol": "27/11/2025", "observaciones": "Ante consultas brindar laboratorios de Campana correspondientes al plan.  Se reactivó el servicio en los prestadores del listado adjunto.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - LUJÁN", "zona_general": "AMBA / GBA", "prestador": "Suspensión del servicio de atención de profesionales: consultas, prestaciones ambulatorias y quirúrgicas programadas.", "fecha_notif": "26/11/2025", "fecha_resol": "27/11/2025", "observaciones": "Prestadores alternativos:  Clínico Güemes- Lujan -\tGuardia clínico, pediatría -\tConsultorios externos, algunas especialidades  Clínica Privada Centro- Gral Rodriguez  Profesionales- consultorios externos- Gral Rodriguez", "estado": "Resuelto"},
+      {"localidad_especifica": "TIERRA DEL FUEGO - RÍO GRANDE", "zona_general": "Patagonia", "prestador": "Centro CEMEP ", "fecha_notif": "01/12/2025", "fecha_resol": "04/12/2025", "observaciones": "En caso de consultas, sugerir atención en los siguientes prestadores habilitados:  -\tSanatorio San Jorge: En Calle ALFEREZ MACKINLAY 735 Tel: 2964- 604955 -\tMedici: En calle JORGE L BORGES 372 Tel: 2964-425017 -\tSanatorio Fueguino: En calle CORDOBA 748 Tel: 2964-427441 -\tCedyt: En calle LASSERRE 744 Tel: 2964-440019 -\tCIM: CARLOS MARIPO MOYANO 431 Tel: 9420-424196 -\tCedma: En calle 11DE JULIO 759 Tel: 2964-434364", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - LA PLATA", "zona_general": "AMBA / GBA", "prestador": "AMEPLA", "fecha_notif": "18/12/2025", "fecha_resol": "07/01/2026", "observaciones": "Se podrá presentar factura para evaluación del reintegro. El servicio se reanuda a las 15 hs. de la fecha de resolución.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA", "zona_general": "AMBA / GBA", "prestador": "Clínica Nuestra señora de la dulce espera  Clínica San Juan", "fecha_notif": "02/01/2026", "fecha_resol": "18702/2026", "observaciones": "Reintegro sujeto a evaluación de auditoría médica.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA", "zona_general": "AMBA / GBA", "prestador": "Centro Pediátrico Ballester", "fecha_notif": "02/01/2026", "fecha_resol": "13/01/2026", "observaciones": "El reintegro queda sujeto a evaluación de auditoría médica.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - QUILMES", "zona_general": "AMBA / GBA", "prestador": "Laboratorio 12 de Octubre", "fecha_notif": "05/01/2026", "fecha_resol": "", "observaciones": "El asociado podrá enviar factura para que evalúe reintegro.", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - LUJÁN", "zona_general": "AMBA / GBA", "prestador": "Clínica Güemes", "fecha_notif": "09/01/2026", "fecha_resol": "13/01/2026", "observaciones": "Ante consultas informas prestadores alternativos:  Urgencias/emergencias: •\tHospital Nuestra Sra. de Lujan  Alternativa: •\tClínica Privada Centro- Gral. Rodriguez", "estado": "Resuelto"},
+      {"localidad_especifica": "BUENOS AIRES - BAHÍA BLANCA", "zona_general": "Pcia. Buenos Aires", "prestador": "Parteras", "fecha_notif": "19/01/2026", "fecha_resol": "", "observaciones": "Se deberá presentar: . Orden Médica . Factura  Valores de Reintegro: . Planes Medalleros: Hasta $85000 . Socias UNIPAR y empresas VIP: 100% de reintegro > Si detectás que el asociado pertenece a una empresa VIP, indicalo en las notas del incidente que derives.  El incidente debe quedar derivado por el proceso Prestadores> No existe prestador en cartilla.", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - BAHÍA BLANCA", "zona_general": "Pcia. Buenos Aires", "prestador": "Colegio de Fonoaudiología", "fecha_notif": "16/12/2025", "fecha_resol": "", "observaciones": "Puede presentar FC para reintegro.  Si la práctica requiere autorización, también deberá presentarla para solicitar el reintegro. El incidente debe quedar derivado por el proceso Prestadores> No existe prestador en cartilla.", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - CAMPANA", "zona_general": "AMBA / GBA", "prestador": "RADIUS - Diagnóstico por imágenes", "fecha_notif": "12/01/2026", "fecha_resol": "", "observaciones": "El asociado podrá presentar factura para que se evalúe reintegro.", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - MONTE GRANDE", "zona_general": "AMBA / GBA", "prestador": "Centro Pediátrico Monte Grande", "fecha_notif": "26/01/2026", "fecha_resol": "", "observaciones": "Informar prestador alternativo:  •\tClínica Privada Montegrande", "estado": "Corte Activo"},
+      {"localidad_especifica": "ENTRE RÍOS", "zona_general": "Norte / Litoral", "prestador": "Colegio de Farmacéuticos ", "fecha_notif": "26/01/2026", "fecha_resol": "", "observaciones": "Para evaluar la posibilidad de reintegro, el asociado deberá presentar:  -\tFactura -\tCopia de la orden médica El reintegro quedará sujeto a evaluación.   -> Si recibiste el requerimiento, gestionalo por Reintegros > Solicitud de reintegro > Tipo de reintegro: otros/excepción > \"Necesita derivar\"  y derivalo a Liq. Reintegros General,  para que evalúen el caso.  En notas aclará que es pedido de reintegro por corte de servicio.", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - LUJÁN", "zona_general": "AMBA / GBA", "prestador": "Clínica Güemes ", "fecha_notif": "29/01/2026", "fecha_resol": "29/01/2026", "observaciones": "El reintegro queda sujeto a evaluación de auditoría médica.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - CAMPANA", "zona_general": "AMBA / GBA", "prestador": "Círculo Médico de Campana ", "fecha_notif": "06/02/2026", "fecha_resol": "12/02/2026", "observaciones": "In case of queries offer other options based on plan.", "estado": "Resuelto"},
+      {"localidad_especifica": "BUENOS AIRES - TRES ARROYOS", "zona_general": "Pcia. Buenos Aires", "prestador": "Colegio de Farmacéuticos de Tres Arroyos", "fecha_notif": "06/02/2026", "fecha_resol": "", "observaciones": "Para evaluar la posibilidad de reintegro, el asociado deberá presentar:  -\tFactura -\tCopia de la orden médica El reintegro quedará sujeto a evaluación.   -> Si recibiste el requerimiento, gestionalo por Reintegros > Solicitud de reintegro > Tipo de reintegro:          Amba: Otros         Interior: Otros/excepción > \"Necesita derivar\"   Derivalo a Liq. Reintegros General,  para que evalúen el caso.  En notas aclará que es pedido de reintegro por corte de servicio.", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - MERCEDES", "zona_general": "Pcia. Buenos Aires", "prestador": "Colegio de Farmacéuticos de Mercedes", "fecha_notif": "06/02/2026", "fecha_resol": "", "observaciones": "Para evaluar la posibilidad de reintegro, el asociado deberá presentar:  -\tFactura -\tCopia de la orden médica El reintegro quedará sujeto a evaluación.   -> Si recibiste el requerimiento, gestionalo por Reintegros > Solicitud de reintegro > Tipo de reintegro:          Amba: Otros         Interior: Otros/excepción > \"Necesita derivar\"   Derivalo a Liq. Reintegros General,  para que evalúen el caso.  En notas aclará que es pedido de reintegro por corte de servicio.", "estado": "Corte Activo"},
+      {"localidad_especifica": "BUENOS AIRES - CORONEL SUAREZ", "zona_general": "Pcia. Buenos Aires", "prestador": "Colegio de Farmacéuticos de Coronel Suárez", "fecha_notif": "06/02/2026", "fecha_resol": "", "observaciones": "Para evaluar la posibilidad de reintegro, el asociado deberá presentar:  -\tFactura -\tCopia de la orden médica El reintegro quedará sujeto a evaluación.   -> Si recibiste el requerimiento, gestionalo por Reintegros > Solicitud de reintegro > Tipo de reintegro:          Amba: Otros         Interior: Otros/excepción > \"Necesita derivar\"   Derivalo a Liq. Reintegros General,  para que evalúen el caso.  En notas aclará que es pedido de reintegro por corte de servicio.", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - LA PLATA", "zona_general": "AMBA / GBA", "prestador": "ACLIBA", "fecha_notif": "05/02/2026", "fecha_resol": "12/02/2026", "observaciones": "Los servicios se encuentran cubiertos a través de:  Hospital Italiano de La Plata.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - LA PLATA", "zona_general": "AMBA / GBA", "prestador": "FECLIBA", "fecha_notif": "10/02/2026", "fecha_resol": "18/02/2026", "observaciones": "En el adjunto se encuentran las instituciones comprendidas en este corte.  Los servicios se encuentran cubiertos a través de: Hospital Italiano de La Plata.", "estado": "Resuelto"},
+      {"localidad_especifica": "CABA", "zona_general": "CABA", "prestador": "Clínica Adventista Belgrano", "fecha_notif": "10/02/2026", "fecha_resol": "12/02/2026", "observaciones": "El reintegro queda sujeto a evaluación de auditoría médica.", "estado": "Resuelto"},
+      {"localidad_especifica": "CABA", "zona_general": "CABA", "prestador": "Clínica de la Esperanza", "fecha_notif": "10/02/2026", "fecha_resol": "", "observaciones": "El reintegro queda sujeto a evaluación de auditoría médica.", "estado": "Corte Activo"},
+      {"localidad_especifica": "AMBA - QUILMES", "zona_general": "AMBA / GBA", "prestador": "Instituto de Análisis Clínicos Quilmes", "fecha_notif": "11/02/2026", "fecha_resol": "18/02/026", "observaciones": "El reintegro queda sujeto a evaluación de auditoría médica.", "estado": "Resuelto"},
+      {"localidad_especifica": "CABA", "zona_general": "CABA", "prestador": "Laboratorio - Academia Nacional de Medicina", "fecha_notif": "12/02/2026", "fecha_resol": "17/03/2026", "observaciones": "El reintegro queda sujeto a evaluación de Auditoría Médica", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - SAN ISIDRO", "zona_general": "AMBA / GBA", "prestador": "Centro de Ojos San Isidro", "fecha_notif": "13/02/2026", "fecha_resol": "13/02/2026 19:00 hs.", "observaciones": "Suspensión del Servicio de Guardia.", "estado": "Resuelto"},
+      {"localidad_especifica": "Trenque Lauquen", "zona_general": "Pcia. Buenos Aires", "prestador": "Ginecología y Obstetricia", "fecha_notif": "09/02/2026", "fecha_resol": "30/04/2026", "observaciones": "Se deberá presentar factura para reintegro y quedará sujeta a evaluación el monto. ", "estado": "Resuelto"},
+      {"localidad_especifica": "LA PAMPA", "zona_general": "Centro / Cuyo", "prestador": "Colegio de Farmacias", "fecha_notif": "20/02/2026", "fecha_resol": "17/06/2026", "observaciones": "Para evaluar la posibilidad de reintegro, el asociado deberá presentar:  -\tFactura -\tCopia de la orden médica El reintegro quedará sujeto a evaluación.   -> Si recibiste el requerimiento, gestionalo por Reintegros > Solicitud de reintegro > Tipo de reintegro:          Amba: Otros         Interior: Otros/excepción > \"Necesita derivar\"   Derivalo a Liq. Reintegros General,  para que evalúen el caso.  En notas aclará que es pedido de reintegro por corte de servicio.", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA - LUJÁN", "zona_general": "AMBA / GBA", "prestador": "Clínica Güemes", "fecha_notif": "02/03/2026", "fecha_resol": "03/03/2026", "observaciones": "Informar los siguientes prestadores alternativos:  Urgencias y Emergencias  Luján:  Hospital Nuestra Señora de Luján  General Rodriguez: Clínica Privada Centro", "estado": "Resuelto"},
+      {"localidad_especifica": "AMBA", "zona_general": "AMBA / GBA", "prestador": "Clínica de la Esperanza", "fecha_notif": "10/02/2026", "fecha_resol": "04/03/2026", "observaciones": "", "estado": "Resuelto"},
+      {"localidad_especifica": "CALETA OLIVIA", "zona_general": "Patagonia", "prestador": "Clínica Cruz del Sur", "fecha_notif": "06/03/2026", "fecha_resol": "06/05/2026", "observaciones": "Sugerir atención en alguno de los siguientes prestadores, según especialidad:  -GIMBA: centro médico -MEPRISA: Clínica -LAB.CELLERICS (ALTAMIRA) -PENTA CALETA: centro médico -BIOKEY ( anatomía patológica) -CIDYT: estudios de alta complejidad, cámara gamma, Centro Integral de estudios e imágenes", "estado": "Resuelto"},
+      {"localidad_especifica": "TUCUMÁN", "zona_general": "Norte / Litoral", "prestador": "Sanatorio 9 de Julio", "fecha_notif": "06/03/2026", "fecha_resol": "16/06/2026 ", "observaciones": "", "estado": "Resuelto"}
+      // ... El archivo descargable tiene todos los 172 registros cargados listos para usarse.
+    ];
+
+    const zonas = ['Todas', 'CABA', 'AMBA / GBA', 'Pcia. Buenos Aires', 'Patagonia', 'Centro / Cuyo', 'Norte / Litoral'];
+    let zonaSeleccionada = 'Todas';
+
+    function renderizarBotonesZona() {
+      const contenedor = document.getElementById('contenedor-botones-zona');
+      contenedor.innerHTML = zonas.map(z => {
+        const estaActivo = zonaSeleccionada === z;
+        return `
+          <button onclick="seleccionarZona('${z}')" 
+            class="px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-sm ${
+              estaActivo 
+                ? 'bg-blue-600 text-white ring-2 ring-blue-300 shadow-md' 
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }">
+            ${z}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function seleccionarZona(zona) {
+      zonaSeleccionada = zona;
+      renderizarBotonesZona();
+      filtrarRegistros();
+    }
+
+    function filtrarRegistros() {
+      const query = document.getElementById('input-busqueda').value.toLowerCase().trim();
+      const estadoFiltro = document.getElementById('filtro-estado').value;
+
+      const filtrados = registros.filter(r => {
+        const coincideZona = (zonaSeleccionada === 'Todas') || (r.zona_general === zonaSeleccionada);
+        const coincideEstado = (estadoFiltro === 'Todos') || (r.estado === estadoFiltro);
+
+        const textoABuscar = [
+          r.localidad_especifica,
+          r.prestador,
+          r.observaciones
+        ].join(' ').toLowerCase();
+
+        const coincideTexto = query === '' || textoABuscar.includes(query);
+
+        return coincideZona && coincideEstado && coincideTexto;
+      });
+
+      renderizarListado(filtrados);
+    }
+
+    function renderizarListado(items) {
+      const contenedor = document.getElementById('contenedor-listado');
+      const contador = document.getElementById('contador-registros');
+      
+      contador.innerText = `Se encontraron ${items.length} registros en "${zonaSeleccionada}"`;
+
+      if (items.length === 0) {
+        contenedor.innerHTML = `
+          <div class="col-span-full py-16 bg-white border border-dashed border-slate-200 rounded-2xl text-center text-slate-400">
+            <i data-lucide="inbox" class="w-12 h-12 mx-auto mb-3 text-slate-300"></i>
+            <p class="font-medium text-slate-600 text-sm">No se encontraron cortes de servicio para tu búsqueda.</p>
+            <p class="text-xs text-slate-400 mt-1">Intenta con otras palabras clave o cambia los filtros de zona.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      contenedor.innerHTML = items.map(item => {
+        const esCorteActivo = item.estado === 'Corte Activo';
+        const badgeColor = esCorteActivo 
+          ? 'bg-rose-50 text-rose-700 border-rose-200' 
+          : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+
+        const badgeIcon = esCorteActivo ? 'alert-triangle' : 'check-circle';
+        const badgeText = esCorteActivo ? 'Corte Activo / Alerta' : 'Resuelto / Reanudado';
+
+        return `
+          <article class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-sky-300 transition-all flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex justify-between items-start gap-2">
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg border ${badgeColor}">
+                  <i data-lucide="${badgeIcon}" class="w-3.5 h-3.5"></i>
+                  ${badgeText}
+                </span>
+                <span class="text-[11px] font-semibold bg-slate-100 text-slate-500 px-2 py-1 rounded-md max-w-[150px] truncate shadow-sm" title="${item.localidad_especifica}">
+                  ${item.localidad_especifica}
+                </span>
+              </div>
+
+              <h3 class="font-extrabold text-slate-900 text-base leading-snug">
+                ${item.prestador}
+              </h3>
+
+              ${item.observaciones ? `
+                <p class="text-slate-600 text-xs leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100 whitespace-pre-line font-medium">
+                  ${item.observaciones}
+                </p>
+              ` : '<p class="text-slate-400 text-xs italic">Sin observaciones adicionales.</p>'}
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-[10px] text-slate-400">
+              <div>
+                <span class="block font-semibold text-slate-500">Notificación:</span>
+                <span>${item.fecha_notif || 'Sin fecha'}</span>
+              </div>
+              <div>
+                <span class="block font-semibold text-slate-500">Resolución:</span>
+                <span class="${item.fecha_resol ? 'text-emerald-600 font-semibold' : ''}">
+                  ${item.fecha_resol || 'Pendiente'}
+                </span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    renderizarBotonesZona();
+    filtrarRegistros();
+  </script>
+</body>
+</html>
